@@ -143,7 +143,7 @@ function arrange(D) {
     const open = active ? S.open : 0, data = models.get(b.id)?.data, angle = (data?.angle || 168) * Math.PI / 180, a = open * angle
     const half = clamp(-Math.cos(a), 0, 1) / -Math.cos(angle), focus = active ? S.focus : 0
     if (active && S.look > 0) {
-      const top = S.short ? 12 : narrow ? 78 : 40, bottom = S.barTop - (S.short ? 8 : narrow ? 20 : 26), A = bottom - top, B = W - (narrow ? 28 : 150)
+      const top = S.short ? 12 : narrow ? 78 : 40, bottom = S.barTop - (S.short ? 8 : narrow ? 20 + 44 * open : 26), A = bottom - top, B = W - (narrow ? 28 : 150)
       const shut = Math.min(A / bh, B / bw) * .95, wide = Math.min(A / bh, B / (bw * 1.95)) * .96, page = Math.min(A / (bh - 6), B / (bw - 9)) * .99
       const s = mixn(mixn(shut, wide, half), page, focus) * (1 - .07 * Math.sin(open * Math.PI))
       p = mix3(p, { x: 0, y: (H / 2 - (top + bottom) / 2) / 100, z: 0, s: s * 10, yaw: S.yaw, pitch: S.pitch, roll: S.roll }, S.look)

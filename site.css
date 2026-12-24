@@ -77,6 +77,10 @@ header button { pointer-events: auto }
 .open #tools { opacity: 1 }
 #count { font-weight: 500; font-variant-numeric: tabular-nums; min-width: 64px; text-align: center }
 #close { margin-left: 8px }
+/* Стрелки, которыми листают раскрытую книгу. На узком экране стоят над полкой */
+#pages { display: none; align-items: center } [data-spread] #pages { display: flex } .flat #pages { display: none }
+#leaf-n { font-weight: 500; font-variant-numeric: tabular-nums; min-width: 58px; text-align: center }
+#pages .icon:disabled { opacity: .35; pointer-events: none }
 .one #prev, .one #next, .one #count, .one #sort, [data-mode=look] #count, [data-mode=look] #prev, [data-mode=look] #next { display: none }
 
 /* Подпись над корешком, на который наведён курсор */
@@ -120,6 +124,7 @@ header button { pointer-events: auto }
   #meta { max-width: calc(100% - var(--pad) * 2); left: var(--pad); bottom: auto; top: var(--under, 260px); height: auto; padding: 4px 0 }
   [data-mode=look] #meta, [data-mode=list] #meta { opacity: 0; pointer-events: none }
   #tools { right: calc(var(--pad) + 8px) }
+  #pages { position: fixed; left: 50%; bottom: calc(var(--foot) + var(--bar) + 10px); transform: translateX(-50%); border-radius: 23px; background: color-mix(in srgb, var(--deep) 66%, transparent) }
   #rows { width: 100% } #rows .t { font-size: clamp(28px, 5vw, 42px) } #index { top: calc(env(safe-area-inset-top, 0px) + 92px) }
   #card { left: var(--pad); bottom: calc(var(--foot) + var(--bar) + 10px) }
 }
@@ -146,6 +151,7 @@ header button { pointer-events: auto }
   #wall { top: 14px; left: calc(var(--pad) + 62px); right: 190px } #mark { top: 10px; height: 58px } #home { height: 58px } header { top: 8px }
   #meta { display: none } #views button, #thumb { height: 42px } .word { height: 40px; font-size: 16px } .icon { width: 40px; height: 40px }
   #tools { right: calc(var(--pad) + 6px); bottom: var(--foot); height: var(--bar); display: flex !important } #close { position: static !important }
+  #pages { left: auto; right: var(--pad); bottom: auto; top: 50%; transform: translateY(-50%) }
   #index { top: 66px } #card { max-height: calc(100% - 80px) }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important } }

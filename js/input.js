@@ -61,10 +61,10 @@ export function bindInput(el, tag, act) {
     if (S.mode === 'shelf') { if (!hit) return; return hit.book === S.index ? act.view('front') : act.go(hit.book) }
     if (!hit) return S.zoomTo > 1.04 ? act.zoom(1) : act.mode('shelf')
     if (S.zoomTo > 1.04) return act.zoom(1)
-    if (S.view === 'title') return act.view('open')
+    if (S.view === 'title') return act.page(-1)
     if (S.to.open < .5) return act.view('open')
     // правая страница листает к титулу, левая обратно
-    if (hit.page) return S.to.leaf < act.leaves() - 1 ? act.page(1) : act.view('title')
+    if (hit.page) return act.page(1)
     return S.to.leaf > 0 ? act.page(-1) : act.zoom(2, x, y)
   }
   function hover(x, y) {
@@ -105,7 +105,8 @@ export function bindInput(el, tag, act) {
     if (onButton && (k === 'Enter' || k === ' ')) return
     const side = k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0, tilt = k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0
     if (side || tilt) {
-      if (S.mode === 'look' && !e.shiftKey) { e.preventDefault(); S.to.yaw += side * .22; S.to.pitch = clamp(S.to.pitch + tilt * .16, -1.35, 1.35); act.free(); return wake() }
+      if (S.mode === 'look' && side && S.to.open > .5 && !e.shiftKey) { e.preventDefault(); return act.page(side) }
+      if (S.mode === 'look') { e.preventDefault(); S.to.yaw += side * .22; S.to.pitch = clamp(S.to.pitch + tilt * .16, -1.35, 1.35); act.free(); return wake() }
       const d = side || (S.mode === 'list' ? tilt : 0)
       if (d) { e.preventDefault(); act.go(clamp(S.index + d, 0, n() - 1)) }
       return

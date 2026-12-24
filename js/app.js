@@ -37,7 +37,12 @@ const act = {
     const p = VIEWS[v]; Object.assign(S.to, p, { yaw: turn(S.to.yaw, p.yaw) }); if (p.leaf) S.to.leaf = leaves()
     act.zoom(1); marks(); wake()
   },
-  page(d) { S.to.leaf = clamp(S.to.leaf + d, 0, leaves()); S.view = 'open'; marks(); wake() },
+  // Листаем раскрытую книгу: форзац, развороты перед титулом, титул
+  page(d) {
+    const last = leaves(), k = clamp(S.to.leaf + d, 0, last)
+    if (k === last) return act.view('title')
+    act.view('open'); S.to.leaf = k; marks(); wake()
+  },
   free() { if (S.view) { S.view = ''; marks() } },
   // Колесо назад, когда всё уже видно целиком: от титула к развороту, от закрытой книги к полке
   away() {
@@ -68,6 +73,9 @@ function marks() {
   thumb.style.opacity = any ? 1 : 0
   if (any) { thumb.style.width = any.offsetWidth + 'px'; thumb.style.transform = `translateX(${any.offsetLeft}px)` }
   for (const b of $$('#rows button')) b.setAttribute('aria-current', +b.dataset.i === S.index)
+  const last = leaves(), k = S.to.leaf
+  app.toggleAttribute('data-spread', S.mode === 'look' && S.to.open > .5)
+  $('#leaf-n').textContent = `${k + 1} из ${last + 1}`; $('#leaf-prev').disabled = k <= 0; $('#leaf-next').disabled = k >= last
 }
 
 // ——— Тексты о текущей книге ———
@@ -81,8 +89,8 @@ function about() {
   const facts = [['Автор', b.author], ['Издание', b.edition], ['Часть', b.part], ['Издано', place(b)], ['Переплёт', b.binding], ['Размер', b.size && `${b.measured ? '' : 'примерно '}${(b.show || b.size).map(cm).join(' × ')} см`], ['Примечание', b.note]]
   const touch = matchMedia('(pointer: coarse)').matches, many = S.books.length > 1
   $('#how').textContent = touch
-    ? 'Один палец поворачивает книгу, два приближают и двигают.' + (many ? ' Проведите по полке, чтобы листать.' : '')
-    : 'Потяните книгу, чтобы повернуть. ' + (many ? 'Колесо мыши листает полку, а вблизи приближает.' : 'Колесо мыши приближает.') + ' Esc возвращает на полку.'
+    ? 'Один палец поворачивает книгу, два приближают и двигают.' + (many ? ' Проведите по полке, чтобы листать.' : '') + ' Раскрытую книгу листают стрелки или касание страницы.'
+    : 'Потяните книгу, чтобы повернуть. ' + (many ? 'Колесо мыши листает полку, а вблизи приближает.' : 'Колесо мыши приближает.') + ' Раскрытую книгу листают стрелки или щелчок по странице. Esc возвращает на полку.'
   $('#stage').setAttribute('aria-label', `Объёмная модель книги «${b.title}»`)
   $('#facts').replaceChildren(...facts.filter(f => f[1]).flatMap(([k, v]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = k; d.textContent = v; return [t, d] }))
   marks()
@@ -207,6 +215,7 @@ function flat() {
 
 // ——— Кнопки ———
 $('#views').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.view; if (v && S.ready) act.view(v) })
+$('#leaf-prev').onclick = () => act.page(-1); $('#leaf-next').onclick = () => act.page(1)
 $('#list').onclick = () => act.mode('list'); $('#close').onclick = () => act.mode('shelf'); $('#home').onclick = () => act.mode('shelf')
 $('#prev').onclick = () => act.go(S.index - 1); $('#next').onclick = () => act.go(S.index + 1)
 $('#meta').onclick = () => act.card(); $('#card-close').onclick = () => act.card(false)
