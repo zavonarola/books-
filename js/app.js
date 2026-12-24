@@ -71,7 +71,6 @@ function marks() {
 const place = b => [b.place, b.publisher, b.year].filter(Boolean).join(', ')
 function about() {
   const b = S.books[S.index], cm = v => (v / 10).toLocaleString('ru', { maximumFractionDigits: 1 })
-  document.title = b.title + ', Экслибрис'
   $('#name').textContent = `${b.title}. ${b.author}`
   $('#author').textContent = b.author; $('#imprint').textContent = place(b)
   $('#count').textContent = `${S.index + 1} из ${S.books.length}`
@@ -79,7 +78,7 @@ function about() {
   const facts = [['Автор', b.author], ['Издание', b.edition], ['Часть', b.part], ['Издано', place(b)], ['Переплёт', b.binding], ['Размер', b.size && `${b.measured ? '' : 'примерно '}${cm(b.size[0])} × ${cm(b.size[1])} × ${cm(b.size[2])} см`], ['Примечание', b.note]]
   const touch = matchMedia('(pointer: coarse)').matches, many = S.books.length > 1
   $('#how').textContent = touch
-    ? 'Потяните книгу, чтобы повернуть, двумя пальцами приблизьте.' + (many ? ' Проведите по полке, чтобы листать.' : '')
+    ? 'Один палец поворачивает книгу, два приближают и двигают.' + (many ? ' Проведите по полке, чтобы листать.' : '')
     : 'Потяните книгу, чтобы повернуть. ' + (many ? 'Колесо мыши листает полку, а вблизи приближает.' : 'Колесо мыши приближает.') + ' Esc возвращает на полку.'
   $('#stage').setAttribute('aria-label', `Объёмная модель книги «${b.title}»`)
   $('#facts').replaceChildren(...facts.filter(f => f[1]).flatMap(([k, v]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = k; d.textContent = v; return [t, d] }))
@@ -113,7 +112,8 @@ function titleOf(i) {
 }
 function paint() {
   const last = S.books.length - 1
-  let a = clamp(Math.floor(S.pos), 0, last), b = Math.min(a + 1, last), t = clamp(S.pos - a, 0, 1)
+  const pos = clamp(S.pos, 0, last)      // за крайнюю книгу полку можно потянуть, а название при этом стоит
+  let a = Math.floor(pos), b = Math.min(a + 1, last), t = pos - a
   if (S.jump) { a = clamp(Math.round(S.from), 0, last); b = S.index; t = clamp((S.pos - S.from) / ((S.posTo - S.from) || 1), 0, 1) }
   t = smooth(t); if (t > .996) { a = b; t = 0 } else if (t < .004) t = 0      // почти доехали: второе название убираем совсем, иначе от него остаётся тонкая полоска
   const mark = a + ' ' + b + ' ' + t.toFixed(3) + ' ' + S.wallW + ' ' + S.wallH
@@ -144,7 +144,7 @@ function measure() {
   const bar = $('#bar'); S.barTop = bar.offsetTop; S.bar = { x: bar.offsetLeft, y: bar.offsetTop, w: bar.offsetWidth, h: bar.offsetHeight }
   if (S.short) S.stageTop = top + S.wallH * .55
   else if (S.narrow) {
-    const h = Math.max(...S.books.slice(0, 1).map((_, i) => +titleOf(clamp(S.index, 0, n - 1)).dataset.h))
+    const h = Math.max(...S.books.map((_, i) => +titleOf(i).dataset.h))      // место под самое высокое название, чтобы при листании ничего не прыгало
     root.style.setProperty('--under', top + Math.min(h, S.wallH) + 12 + 'px')
     S.stageTop = top + Math.min(h, S.wallH) + 12 + $('#meta').offsetHeight + (phone ? 14 : 40)
   } else S.stageTop = top + S.wallH * (n > 1 ? .86 : .7)

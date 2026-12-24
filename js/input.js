@@ -1,6 +1,6 @@
 // Мышь, пальцы, колесо и клавиатура
 import { S, clamp, turn, QUARTER } from './state.js'
-import { pick, spots, wake } from './stage.js'
+import { pick, spots, wake, grab } from './stage.js'
 
 export function bindInput(el, tag, act) {
   const P = new Map()
@@ -8,11 +8,11 @@ export function bindInput(el, tag, act) {
   const wheel = { at: 0, sum: 0, whole: false, off: false }
   const n = () => S.books.length
   const point = () => { const a = [...P.values()]; return a.length > 1 ? { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) } : a[0] }
-  const begin = (e, moved) => { const p = point(); g = p && { ...p, moved, n: P.size, pos: S.posTo, yaw: S.to.yaw, pitch: S.to.pitch, zoom: S.zoomTo, cx: S.cxTo, cy: S.cyTo, t: performance.now(), vx: 0, pan: e.shiftKey || e.button > 0 } }
+  const begin = (e, moved) => { const p = point(); g = p && { ...p, moved, n: P.size, pos: S.posTo, yaw: S.to.yaw, pitch: S.to.pitch, zoom: S.zoomTo, cx: S.cxTo, cy: S.cyTo, t: performance.now(), vx: 0, pan: e.shiftKey || e.button > 0, touch: e.pointerType !== 'mouse' }; if (moved && P.size === 1) grab() }
   const step = () => clamp(S.W * .15, 84, 190)
 
   // Держим картинку в кадре при увеличении
-  const frame = (z, cx, cy) => { const m = .5 / z; S.zoomTo = z; S.cxTo = z <= 1 ? .5 : clamp(cx, m * .4, 1 - m * .4); S.cyTo = z <= 1 ? .5 : clamp(cy, m * .4, 1 - m * .4); wake() }
+  const frame = (z, cx, cy) => { S.anchor = null; const m = .5 / z; S.zoomTo = z; S.cxTo = z <= 1 ? .5 : clamp(cx, m * .4, 1 - m * .4); S.cyTo = z <= 1 ? .5 : clamp(cy, m * .4, 1 - m * .4); wake() }
   act.zoom = (z, x = S.W / 2, y = S.H / 2) => {
     z = clamp(z, 1, 7); const u = x / S.W - .5, v = y / S.H - .5
     frame(z, S.cxTo + u / S.zoomTo - u / z, S.cyTo + v / S.zoomTo - v / z)
@@ -29,7 +29,7 @@ export function bindInput(el, tag, act) {
     P.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const p = point(), dx = p.x - g.x, dy = p.y - g.y
     if (!g.moved && Math.hypot(dx, dy) < 6) return
-    if (!g.moved) { g.moved = true; g.x = p.x; g.y = p.y; S.held = true; el.style.cursor = 'grabbing'; tag.style.opacity = 0; return }
+    if (!g.moved) { grab(); g.moved = true; g.x = p.x; g.y = p.y; S.held = true; el.style.cursor = 'grabbing'; tag.style.opacity = 0; return }
     const now = performance.now(); g.vx = g.vx * .7 + (p.x - (g.lx ?? p.x)) / Math.max(1, now - (g.lt || now - 16)) * .3; g.lx = p.x; g.lt = now
     if (S.mode === 'shelf') {
       if (n() > 1) S.posTo = clamp(g.pos - dx / step(), -.35, n() - .65)
@@ -37,7 +37,7 @@ export function bindInput(el, tag, act) {
     } else if (P.size > 1) {
       const z = clamp(g.zoom * p.d / Math.max(20, g.d), 1, 7), u = g.x / S.W - .5, v = g.y / S.H - .5
       frame(z, g.cx + u / g.zoom - u / z - dx / S.W / z, g.cy + v / g.zoom - v / z - dy / S.H / z)
-    } else if ((S.zoomTo > 1.04) !== g.pan) frame(Math.max(S.zoomTo, 1.0001), g.cx - dx / S.W / S.zoomTo, g.cy - dy / S.H / S.zoomTo)
+    } else if (!g.touch && (S.zoomTo > 1.04) !== g.pan) frame(Math.max(S.zoomTo, 1.0001), g.cx - dx / S.W / S.zoomTo, g.cy - dy / S.H / S.zoomTo)
     else { S.to.yaw = g.yaw + dx * .0072; S.to.pitch = clamp(g.pitch + dy * .0058, -1.35, 1.35); act.free() }
     wake()
   })

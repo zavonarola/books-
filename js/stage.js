@@ -189,6 +189,28 @@ function view(camera) {
   const z = S.zoom
   camera.setViewOffset(S.W, S.H, S.cx * S.W - S.W / (2 * z), S.cy * S.H - S.H / (2 * z), S.W / z, S.H / z)
 }
+// Вблизи книга поворачивается вокруг того места, которое сейчас посередине экрана: оно не убегает из кадра
+const spot3 = new T.Vector3()
+function onScreen(p, D) {
+  const t = refs[S.index]?.turn; if (!t) return null
+  t.updateWorldMatrix(true, false); spot3.copy(p).applyMatrix4(t.matrixWorld)
+  const k = D / (D - spot3.z) * 100
+  return [.5 + spot3.x * k / S.W, .5 - spot3.y * k / S.H]
+}
+const far = () => S.H / 200 / Math.tan(FOV * Math.PI / 360)
+export function grab() {
+  S.anchor = null; const r = refs[S.index]
+  if (S.mode !== 'look' || S.zoomTo <= 1.04 || !r?.turn || !S.camera) return
+  ndc.set(0, 0); ray.setFromCamera(ndc, S.camera)
+  const hit = ray.intersectObject(r.outer, true)[0]; if (!hit) return
+  const p = r.turn.worldToLocal(hit.point.clone()), at = onScreen(p, far())
+  S.anchor = { p, dx: S.cx - at[0], dy: S.cy - at[1] }
+}
+function follow(D) {
+  if (!S.anchor) return
+  const at = onScreen(S.anchor.p, D), m = .2 / S.zoomTo; if (!at) return
+  S.cx = S.cxTo = clamp(at[0] + S.anchor.dx, m, 1 - m); S.cy = S.cyTo = clamp(at[1] + S.anchor.dy, m, 1 - m)
+}
 // Кусок экрана: сначала живой фон, поверх него книги. Ниже края экрана картинки нет,
 // поэтому там продолжаем последнюю строку: стеклу у нижней кромки есть что преломлять
 function layer(ctx, im, x, y, bw, bh) {
@@ -231,8 +253,8 @@ function frame({ gl, scene, camera, rig, setDpr }, dt) {
   if (S.jump && Math.abs(S.pos - S.posTo) < .02) S.jump = false
 
   camera.position.set(0, 0, D); camera.near = 1; camera.far = D + 14; camera.fov = FOV
+  arrange(D); follow(D)
   view(camera)
-  arrange(D)
   paintHooks.forEach(f => f())
 
   const now = performance.now(), sum = S.W + S.H * 3 + S.barTop * 7, busy = live || now < wakeUntil || sum !== signature

@@ -63,7 +63,7 @@ header button { pointer-events: auto }
 #bar .glass-container::after { z-index: 2; content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(color-mix(in srgb, var(--deep) 12%, transparent), color-mix(in srgb, var(--deep) 34%, transparent)); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .62), inset 0 -1px 0 rgb(255 255 255 / .28), inset 1px 0 0 rgb(255 255 255 / .2), inset -1px 0 0 rgb(255 255 255 / .2), inset 0 12px 20px -14px rgb(255 255 255 / .6) }
 /* над приближенной страницей стекло темнеет, чтобы подписи читались */
 #bar .glass-container::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: var(--deep); opacity: 0; transition: opacity .3s }
-.zoomed #bar .glass-container::before { opacity: .72 }
+.zoomed #bar .glass-container::before { opacity: .5 }
 [data-mode=look] #full { background: color-mix(in srgb, var(--deep) 62%, transparent) }
 #views { position: relative; z-index: 3; display: flex }
 #views button { position: relative; height: 52px; padding: 0 20px; border-radius: 26px; font-weight: 500; font-size: 17px; white-space: nowrap; transition: color .25s }
@@ -87,6 +87,7 @@ header button { pointer-events: auto }
 #index { position: absolute; z-index: 2; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 112px); bottom: calc(var(--foot) + var(--bar)); padding: 0 var(--pad) 40px; overflow-y: auto; scrollbar-width: none; opacity: 0; visibility: hidden; transform: translateY(40px); transition: opacity .4s, transform .6s var(--ease), visibility 0s .4s; -webkit-mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 46px), transparent); mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 46px), transparent) }
 [data-mode=list] #index { z-index: 4; opacity: 1; visibility: visible; transform: none; transition-delay: .12s, .12s, 0s }
 [data-mode=list] #stage { pointer-events: none }
+[data-mode=list] #views { visibility: hidden } /* в списке меню видов не нужно */
 #sort { display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 12px 0 16px }
 #sort button { height: 44px; border-bottom: 2px solid transparent } #sort button[aria-pressed=true] { border-color: currentColor }
 #rows { list-style: none; margin: 0; padding: 14px 0 0; width: 62% }
@@ -134,6 +135,8 @@ header button { pointer-events: auto }
   [data-mode=shelf] #tools { display: none }
   #close { position: fixed; right: var(--pad); top: calc(env(safe-area-inset-top, 0px) + 16px) }
   [data-mode=look] #full, [data-mode=list] #full { display: none }
+  [data-mode=list] #bar { opacity: 0; visibility: hidden } #index { bottom: 0 }
+  #sort { flex-wrap: nowrap; justify-content: space-between; gap: 6px } #sort button { font-size: 14.5px; white-space: nowrap }
   #rows button { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 16px; padding: 12px 0 11px } #rows .t { grid-column: 1 / 3 }
 }
 /* низкое окно на компьютере: название встаёт в один ряд со знаком и кнопками */

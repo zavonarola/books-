@@ -7,7 +7,7 @@ export class LiveGlass extends Container {
   constructor(options) {
     Container.pageSnapshot = {}
     super(options)
-    this.look = { blur: 1.6, edge: .34, edgeAt: .075, rim: .06, rimAt: .35, corner: 0, ripple: .02, tint: .05 }
+    this.look = { blur: 1.6, edge: .16, edgeAt: .075, rim: .04, rimAt: .35, corner: 0, ripple: .02, tint: .05 }
     this.center = { x: 0, y: 0 }
     this.box = [0, 0]
   }
@@ -33,7 +33,7 @@ export class LiveGlass extends Container {
       .replace('yOffset = -5.0; yOffset <= 5.0; yOffset += 1.0', 'yOffset = -4.0; yOffset <= 4.0; yOffset += 4.0')
       .replaceAll('i <= 6.0; i += 1.0', 'i <= 6.0; i += 2.0')
       .replaceAll('j <= 6.0; j += 1.0', 'j <= 6.0; j += 2.0')
-      .replace('textureCoord += totalRefraction;', 'textureCoord += totalRefraction * vec2(u_textureSize.y / u_textureSize.x, 1.0);')
+      .replace('textureCoord += totalRefraction;', 'textureCoord -= totalRefraction * vec2(u_textureSize.y / u_textureSize.x, 1.0);      // к середине: у кромки видно то, что под стеклом, а не выше него')
       .replace('gl_FragColor = vec4(color.rgb, mask);', 'gl_FragColor = vec4(color.rgb * mask, mask);')
     return super.compileShader(gl, type, source)
   }
