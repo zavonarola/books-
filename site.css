@@ -1,0 +1,154 @@
+/* Цвета задаёт книга: --ink буквы, --deep самый тёмный тон, --hot самый яркий. Здесь стоят цвета первой книги */
+:root { color-scheme: dark; --ink: #fff4e4; --deep: #0b0c0f; --low: #121317; --mid: #33363d; --hot: #666b76; --pad: clamp(16px, 2.3vw, 36px); --bar: 74px; --foot: max(22px, env(safe-area-inset-bottom, 0px)); --ease: cubic-bezier(.6, 0, .15, 1) }
+
+@font-face { font-family: 'Science Gothic'; font-weight: 500; font-stretch: 50% 200%; font-display: block; src: url(fonts/science-gothic-cyrillic.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116 }
+@font-face { font-family: 'Science Gothic'; font-weight: 500; font-stretch: 50% 200%; font-display: block; src: url(fonts/science-gothic-cyrillic-ext.woff2) format('woff2'); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F }
+@font-face { font-family: 'Science Gothic'; font-weight: 500; font-stretch: 50% 200%; font-display: block; src: url(fonts/science-gothic-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122 }
+@font-face { font-family: 'Golos Text'; font-weight: 400 900; font-display: swap; src: url(fonts/golos-text-cyrillic.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116 }
+@font-face { font-family: 'Golos Text'; font-weight: 400 900; font-display: swap; src: url(fonts/golos-text-cyrillic-ext.woff2) format('woff2'); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F }
+@font-face { font-family: 'Golos Text'; font-weight: 400 900; font-display: swap; src: url(fonts/golos-text-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122 }
+/* в Golos Text нет ѣ и ѳ, они собраны из его же букв */
+@font-face { font-family: 'Old Letters'; font-weight: 400; font-display: swap; src: url(fonts/old-letters-400.woff2) format('woff2'); unicode-range: U+0462-0463, U+0472-0473 }
+@font-face { font-family: 'Old Letters'; font-weight: 500; font-display: swap; src: url(fonts/old-letters-500.woff2) format('woff2'); unicode-range: U+0462-0463, U+0472-0473 }
+@font-face { font-family: 'Old Letters'; font-weight: 600; font-display: swap; src: url(fonts/old-letters-600.woff2) format('woff2'); unicode-range: U+0462-0463, U+0472-0473 }
+
+* { box-sizing: border-box; min-width: 0 }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none }
+body { background: radial-gradient(75% 85% at 80% 92%, var(--hot), transparent 78%), linear-gradient(172deg, var(--low), var(--mid) 92%) var(--mid); color: var(--ink); font: 400 16px/1.45 'Old Letters', 'Golos Text', 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+svg { display: block }
+[hidden] { display: none !important }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.cap { font-family: 'Science Gothic', 'Arial Narrow', sans-serif; fill: currentColor }
+.icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; flex: none }
+.icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+
+#app, #bg, #stage { position: absolute; inset: 0; overflow: hidden }
+#bg { opacity: 0; transition: opacity .9s }
+body.lit #bg { opacity: 1 }
+/* едва заметное зерно, чтобы на плавных переходах не было полос */
+#bg::after { content: ''; position: absolute; inset: 0; opacity: .13; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.2 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E") }
+#stage { z-index: 3; touch-action: none; outline: 0 }
+
+/* Название на стене позади книг */
+#wall { position: absolute; z-index: 1; left: var(--pad); right: var(--pad); top: calc(env(safe-area-inset-top, 0px) + 112px); height: 0; transition: opacity .5s, transform .7s var(--ease); opacity: 0 }
+.open #wall { opacity: 1 }
+#wall svg { position: absolute; left: 0; top: 0; overflow: visible }
+[data-mode=look] #wall, [data-mode=list] #wall { opacity: 0; transform: translateY(-46px) }
+
+header { position: absolute; z-index: 6; left: var(--pad); right: var(--pad); top: calc(env(safe-area-inset-top, 0px) + 16px); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none }
+header button { pointer-events: auto }
+#home { width: 60px; height: 92px; border-radius: 28px }
+#top { display: flex; align-items: center; gap: 10px; opacity: 0; transition: opacity .6s .3s }
+.open #top { opacity: 1 }
+.word { height: 46px; padding: 0 20px; border-radius: 23px; font-weight: 500; font-size: 17px; white-space: nowrap }
+#close { display: none; background: var(--ink); color: var(--deep) }
+[data-mode=look] #close, [data-mode=list] #close { display: block }
+[data-mode=look] #list, [data-mode=list] #list { display: none }
+
+[data-mode=look] #mark { opacity: 0 } [data-mode=look] #home { visibility: hidden }
+@property --load { syntax: '<percentage>'; inherits: false; initial-value: 0% }
+/* Экслибрис. На заставке стоит посередине и наполняется цветом, пока едет книга, потом уходит в угол */
+#mark { position: absolute; z-index: 7; left: var(--pad); top: calc(env(safe-area-inset-top, 0px) + 13px); height: 94px; aspect-ratio: 760 / 1200; pointer-events: none; transform-origin: 0 0; transition: opacity .4s, --load .35s linear; background: linear-gradient(to top, var(--ink) var(--load), color-mix(in srgb, var(--ink) 32%, transparent) 0); -webkit-mask: url(exlibris.svg) center / contain no-repeat; mask: url(exlibris.svg) center / contain no-repeat }
+#app:not(.open) #mark { left: 50%; top: 45%; height: min(56vh, 110vw); translate: -50% -50% }
+#wait { position: absolute; z-index: 7; left: 0; right: 0; bottom: 9vh; margin: 0; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none; transition: opacity .4s, visibility 0s .4s }
+.open #wait { opacity: 0; visibility: hidden }
+
+/* Стеклянная полка. Книги стоят на ней, на переднем ребре кнопки */
+#bar { position: absolute; z-index: 5; left: var(--pad); right: var(--pad); bottom: var(--foot); height: var(--bar); border-radius: calc(var(--bar) / 2); display: flex; justify-content: center; align-items: center; opacity: 0; transition: opacity .6s }
+.open #bar { opacity: 1 }
+#bar .glass-container { position: absolute; inset: 0; padding: 0 }
+#bar .glass-container canvas { z-index: 0 !important; box-shadow: 0 22px 50px -14px color-mix(in srgb, var(--deep) 75%, transparent) !important }
+#bar .glass-container::after { z-index: 2; content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(color-mix(in srgb, var(--deep) 12%, transparent), color-mix(in srgb, var(--deep) 34%, transparent)); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .62), inset 0 -1px 0 rgb(255 255 255 / .28), inset 1px 0 0 rgb(255 255 255 / .2), inset -1px 0 0 rgb(255 255 255 / .2), inset 0 12px 20px -14px rgb(255 255 255 / .6) }
+/* над приближенной страницей стекло темнеет, чтобы подписи читались */
+#bar .glass-container::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: var(--deep); opacity: 0; transition: opacity .3s }
+.zoomed #bar .glass-container::before { opacity: .72 }
+[data-mode=look] #full { background: color-mix(in srgb, var(--deep) 62%, transparent) }
+#views { position: relative; z-index: 3; display: flex }
+#views button { position: relative; height: 52px; padding: 0 20px; border-radius: 26px; font-weight: 500; font-size: 17px; white-space: nowrap; transition: color .25s }
+#views button[aria-pressed=true] { color: var(--deep) }
+#thumb { position: absolute; left: 0; top: 0; height: 52px; width: 90px; border-radius: 26px; background: var(--ink); opacity: 0; transition: transform .45s var(--ease), width .45s var(--ease), opacity .25s }
+
+#meta { position: absolute; z-index: 6; left: calc(var(--pad) + 34px); bottom: var(--foot); height: var(--bar); display: flex; flex-direction: column; justify-content: center; text-align: left; line-height: 1.32; opacity: 0; transition: opacity .6s }
+.open #meta { opacity: 1 }
+#meta { max-width: calc(50vw - 330px) } #meta b, #meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#meta b { font-weight: 600; font-size: 17px } #meta span { font-size: 15px }
+#tools { position: absolute; z-index: 6; right: calc(var(--pad) + 14px); bottom: var(--foot); height: var(--bar); display: flex; align-items: center; opacity: 0; transition: opacity .6s }
+.open #tools { opacity: 1 }
+#count { font-weight: 500; font-variant-numeric: tabular-nums; min-width: 64px; text-align: center }
+#close { margin-left: 8px }
+.one #prev, .one #next, .one #count, .one #sort, [data-mode=look] #count, [data-mode=look] #prev, [data-mode=look] #next { display: none }
+
+/* Подпись над корешком, на который наведён курсор */
+#tag { position: absolute; z-index: 6; left: 0; top: 0; padding: 7px 14px; border-radius: 18px; background: var(--ink); color: var(--deep); font-size: 15px; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s }
+
+/* Список */
+#index { position: absolute; z-index: 2; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 112px); bottom: calc(var(--foot) + var(--bar)); padding: 0 var(--pad) 40px; overflow-y: auto; scrollbar-width: none; opacity: 0; visibility: hidden; transform: translateY(40px); transition: opacity .4s, transform .6s var(--ease), visibility 0s .4s; -webkit-mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 46px), transparent); mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 46px), transparent) }
+[data-mode=list] #index { z-index: 4; opacity: 1; visibility: visible; transform: none; transition-delay: .12s, .12s, 0s }
+[data-mode=list] #stage { pointer-events: none }
+#sort { display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 12px 0 16px }
+#sort button { height: 44px; border-bottom: 2px solid transparent } #sort button[aria-pressed=true] { border-color: currentColor }
+#rows { list-style: none; margin: 0; padding: 14px 0 0; width: 62% }
+#sort + #rows { padding-top: 0 } .one #rows { padding-top: 14px }
+#rows button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 11.5em 2.8em; align-items: baseline; gap: 0 20px; padding: 14px 0 11px; text-align: left; border-top: 1px solid color-mix(in srgb, var(--ink) 38%, transparent) }
+#rows li:last-child button { border-bottom: 1px solid color-mix(in srgb, var(--ink) 38%, transparent) }
+#rows .t { font-family: 'Science Gothic', 'Arial Narrow', sans-serif; font-variation-settings: 'wdth' 60; font-size: clamp(28px, 3.1vw, 50px); line-height: 1.02; text-transform: uppercase; transition: font-variation-settings .5s var(--ease) }
+#rows button[aria-current=true] .t { font-variation-settings: 'wdth' 86 }
+#rows .y { text-align: right; font-variant-numeric: tabular-nums }
+
+#soon { display: none; margin: 18px 0 0 } .one #soon { display: block }
+
+/* О книге */
+#card { position: absolute; z-index: 9; left: var(--pad); bottom: calc(var(--foot) + var(--bar) + 14px); width: min(540px, calc(100vw - var(--pad) * 2)); max-height: calc(100% - 200px); overflow: auto; padding: 28px 30px 24px; border-radius: 30px; background: color-mix(in srgb, var(--deep) 88%, transparent); backdrop-filter: blur(26px) saturate(1.4); -webkit-backdrop-filter: blur(26px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 30px 70px -20px rgb(0 0 0 / .7); user-select: text; -webkit-user-select: text }
+#card h2 { margin: 0 44px 16px 0; font: 500 36px/1.02 'Science Gothic', 'Arial Narrow', sans-serif; font-variation-settings: 'wdth' 70; text-transform: uppercase }
+#card dl { margin: 0; display: grid; grid-template-columns: 7.2em minmax(0, 1fr); gap: 9px 14px } #card dt { opacity: .72 } #card dd { margin: 0 }
+#how { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); font-size: 15px }
+#card-close { position: absolute; right: 16px; top: 18px }
+
+@media (hover: hover) {
+  .icon:hover, .word:hover { background: color-mix(in srgb, var(--ink) 18%, transparent) }
+  #close:hover { background: #fff }
+  #views button:not([aria-pressed=true]):hover { background: color-mix(in srgb, var(--ink) 16%, transparent) }
+  #meta:hover b { text-decoration: underline; text-underline-offset: 4px }
+}
+@media (max-width: 1179px) {
+  :root { --bar: 66px }
+  #wall { top: calc(env(safe-area-inset-top, 0px) + 92px) }
+  #home { width: 50px; height: 76px } #mark { height: 78px }
+  #bar { justify-content: flex-start; padding-left: 7px }
+  #meta { max-width: calc(100% - var(--pad) * 2); left: var(--pad); bottom: auto; top: var(--under, 260px); height: auto; padding: 4px 0 }
+  [data-mode=look] #meta, [data-mode=list] #meta { opacity: 0; pointer-events: none }
+  #tools { right: calc(var(--pad) + 8px) }
+  #rows { width: 100% } #rows .t { font-size: clamp(28px, 5vw, 42px) } #index { top: calc(env(safe-area-inset-top, 0px) + 92px) }
+  #card { left: var(--pad); bottom: calc(var(--foot) + var(--bar) + 10px) }
+}
+@media (max-width: 760px) { #prev, #next, #count { display: none } #views button { padding: 0 16px } }
+@media (max-width: 699px) {
+  :root { --bar: 60px; --pad: 14px; --foot: max(14px, env(safe-area-inset-bottom, 0px)) }
+  #wall { top: calc(env(safe-area-inset-top, 0px) + 82px) }
+  #home { width: 42px; height: 64px } #mark { height: 66px }
+  #bar { justify-content: center; padding: 0 5px } #views { width: 100% }
+  #views button { flex: 1 1 auto; padding: 0 4px; font-size: 14.5px; height: 48px; border-radius: 24px } #thumb { height: 48px; border-radius: 24px }
+  #tools { right: var(--pad); bottom: calc(var(--foot) + var(--bar) + 10px); height: 46px }
+  [data-mode=shelf] #tools { display: none }
+  #close { position: fixed; right: var(--pad); top: calc(env(safe-area-inset-top, 0px) + 16px) }
+  [data-mode=look] #full, [data-mode=list] #full { display: none }
+  #rows button { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 16px; padding: 12px 0 11px } #rows .t { grid-column: 1 / 3 }
+}
+/* низкое окно на компьютере: название встаёт в один ряд со знаком и кнопками */
+@media (max-height: 719px) and (min-width: 1180px) { #wall { top: 22px; left: calc(var(--pad) + 82px); right: 270px } }
+/* телефон на боку */
+@media (max-height: 519px) {
+  :root { --bar: 52px; --foot: max(9px, env(safe-area-inset-bottom, 0px)) }
+  #wall { top: 14px; left: calc(var(--pad) + 62px); right: 190px } #mark { top: 10px; height: 58px } #home { height: 58px } header { top: 8px }
+  #meta { display: none } #views button, #thumb { height: 42px } .word { height: 40px; font-size: 16px } .icon { width: 40px; height: 40px }
+  #tools { right: calc(var(--pad) + 6px); bottom: var(--foot); height: var(--bar); display: flex !important } #close { position: static !important }
+  #index { top: 66px } #card { max-height: calc(100% - 80px) }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important } }
+
+/* Если браузер не умеет WebGL: вместо 3D плоские снимки переплёта, полка и список работают */
+.flat #stage img { position: absolute; left: 50%; bottom: calc(var(--foot) + var(--bar) + 10px); height: 56%; transform: translateX(-50%); box-shadow: -30px 30px 60px color-mix(in srgb, var(--deep) 60%, transparent) }
+.flat[data-mode=look] #stage img { height: calc(100% - var(--foot) - var(--bar) - 60px); max-width: calc(100% - 28px); object-fit: contain }
+.flat #bar { background: color-mix(in srgb, var(--deep) 55%, transparent) }

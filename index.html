@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Экслибрис</title>
+<meta name="claude:search" content="Экслибрис: домашняя библиотека старинных книг в 3D. Книги стоят на стеклянной полке, их листают корешками, поворачивают, раскрывают и рассматривают переплёт, форзац и титульный лист вблизи. Живой графитовый градиент, огромное название во всю ширину, знак-экслибрис вязью. Виртуальная книжная полка, каталог, галерея переплётов.">
+<link rel="stylesheet" href="site.css">
+<link rel="preload" href="exlibris.svg" as="image" type="image/svg+xml" crossorigin>
+<link rel="preload" href="fonts/science-gothic-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="js/state.js"><link rel="modulepreload" href="js/load.js"><link rel="modulepreload" href="js/stage.js"><link rel="modulepreload" href="js/rig.js"><link rel="modulepreload" href="js/glass.js"><link rel="modulepreload" href="js/title.js"><link rel="modulepreload" href="js/input.js">
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+<main id="app" data-mode="shelf">
+  <h1 class="sr" id="name">Экслибрис</h1>
+  <div id="wall" aria-hidden="true"></div>
+
+  <section id="index" aria-label="Список книг">
+    <div id="sort" role="group" aria-label="Порядок">
+      <button data-sort="shelf" aria-pressed="true">Как на полке</button>
+      <button data-sort="author" aria-pressed="false">По автору</button>
+      <button data-sort="title" aria-pressed="false">По названию</button>
+      <button data-sort="year" aria-pressed="false">По году</button>
+    </div>
+    <ol id="rows"></ol>
+    <p id="soon">Пока здесь одна книга, остальные встанут следом.</p>
+  </section>
+
+  <div id="stage" role="img"></div>
+  <div id="tag" aria-hidden="true"></div>
+
+  <header>
+    <button id="home" aria-label="Экслибрис, вернуться к полке"></button>
+    <div id="top">
+      <button id="list" class="word">Список</button>
+      <button id="full" class="icon" aria-label="Во весь экран" title="Во весь экран"><svg viewBox="0 0 24 24"><path d="M4 9.5V4h5.5M14.5 4H20v5.5M20 14.5V20h-5.5M9.5 20H4v-5.5"/></svg></button>
+    </div>
+  </header>
+
+  <button id="meta" aria-expanded="false" aria-controls="card" title="О книге"><b id="author"></b><span id="imprint"></span></button>
+
+  <nav id="bar" aria-label="Виды книги">
+    <div id="views">
+      <i id="thumb"></i>
+      <button data-view="front" aria-pressed="false">Обложка</button>
+      <button data-view="spine" aria-pressed="false">Корешок</button>
+      <button data-view="back" aria-pressed="false">Оборот</button>
+      <button data-view="open" aria-pressed="false">Разворот</button>
+      <button data-view="title" aria-pressed="false">Титул</button>
+    </div>
+  </nav>
+
+  <div id="tools">
+    <button id="prev" class="icon" aria-label="Предыдущая книга"><svg viewBox="0 0 24 24"><path d="M14.5 5 8 12l6.5 7"/></svg></button>
+    <span id="count" aria-live="polite"></span>
+    <button id="next" class="icon" aria-label="Следующая книга"><svg viewBox="0 0 24 24"><path d="M9.5 5 16 12l-6.5 7"/></svg></button>
+    <button id="close" class="word">На полку</button>
+  </div>
+
+  <aside id="card" hidden aria-label="О книге">
+    <button id="card-close" class="icon" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h2 id="card-title"></h2>
+    <dl id="facts"></dl>
+    <p id="how"></p>
+  </aside>
+
+  <i id="mark" aria-hidden="true"></i>
+  <p id="wait" role="status">Достаю книгу с полки</p>
+</main>
+<script src="vendor/libs.js" defer></script>
+<script src="vendor/liquid-glass-js/container.js" defer></script>
+<script src="js/app.js" type="module"></script>
+</body>
+</html>
