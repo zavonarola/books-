@@ -3,7 +3,7 @@ const T = window.THREE
 
 export const bookUrl = (id, file) => `books/${id}/${file}`
 const glue = s => s.replace(/(?<!\p{L})(\p{Lu}\.) (?=\p{Lu})/gu, '$1\u00a0').replace(/(\d-)(?=\p{L})/gu, '$1\u2060')      // инициалы не отрываем от фамилии
-export const loadList = () => fetch('books.json').then(r => { if (!r.ok) throw Error('books.json'); return r.json() }).then(list => list.map(b => ({ ...b, title: glue(b.title), author: glue(b.author), publisher: glue(b.publisher || ''), edition: glue(b.edition || ''), surname: b.author.split(' ').at(-1) })).sort((p, q) => q.size[1] - p.size[1]))      // на полке стоят по росту, от большей к меньшей
+export const loadList = () => fetch('books.json').then(r => { if (!r.ok) throw Error('books.json'); return r.json() }).then(list => list.map(b => ({ ...b, title: glue(b.title), author: glue(b.author), publisher: glue(b.publisher || ''), edition: glue(b.edition || ''), surname: b.surname || b.author.split(' ').at(-1) })).sort((p, q) => q.size[1] - p.size[1]))      // на полке стоят по росту, от большей к меньшей
 
 async function bytes(url, onBytes) {
   const r = await fetch(url)
