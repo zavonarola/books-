@@ -54,7 +54,7 @@ function Real({ m, i }) {
   const blank = React.useMemo(() => solid(m.book.leather), [m])
   const piece = (p, k) => h('mesh', { key: k, args: [p.geometry], castShadow: true, receiveShadow: true, ref: p.morph ? hold(i, 'bend-' + (p.track || 'cover') + k) : undefined },
     h('meshStandardMaterial', {
-      map: p.map ? m.maps[p.map] || (/^(cover|spine)$/.test(p.map) && smallMap(m.book, p.map + '-s')) || (/^(title|plate|lining|fly)/.test(p.map) ? paper : blank) : null,      // пока едет подробная, показываем маленькую
+      map: p.map ? m.maps[p.map] || (/^(cover|spine)$/.test(p.map) && smallMap(m.book, p.map + '-s')) || (/^(title|plate|lining|fly|leaf)/.test(p.map) ? paper : blank) : null,      // пока едет подробная, показываем маленькую
       normalMap: p.normal ? m.maps[p.normal] || flatNormal : null, normalScale: [p.normalScale * 1.25, -p.normalScale * 1.25],
       color: new T.Color(...p.color), roughness: gilded(p) ? .4 : p.rough, metalness: gilded(p) ? .62 : p.metal,
       ...(p.mr ? { metalnessMap: m.maps[p.mr] || dull, roughnessMap: m.maps[p.mr] || dull } : {}),
@@ -63,7 +63,7 @@ function Real({ m, i }) {
   return h(React.Fragment, null,
     m.data.parts.filter(p => !p.moving).map(piece),
     h('group', { ref: hold(i, 'hinge'), position: m.data.hinge }, m.data.parts.filter(p => p.moving == 1).map(piece)),
-    m.data.leaf && h('group', { ref: hold(i, 'leaf') }, m.data.parts.filter(p => p.moving === 2).map(piece)))
+    m.data.leaf && [[2, 'leaf'], [3, 'next']].map(([n, name]) => h('group', { key: name, ref: hold(i, name) }, m.data.parts.filter(p => p.moving === n).map(piece))))
 }
 
 function Simple({ book, i }) {
@@ -159,11 +159,13 @@ function arrange(D) {
     r.shift.position.set(.08 * half * (1 - focus), 0, -.01 * half)
     if (r.hinge) r.hinge.rotation.y = -a
     bend(r, 'cover', [.5 - .5 * Math.cos(a), Math.sin(a)])
-    if (r.leaf && data?.leaf) {
-      const L = data.leaf, last = L.turn.length - 1, most = Math.abs(L.turn[last]) * a / angle      // лист не обгоняет крышку
-      let k = (active ? S.leaf : 0) * last; while (k > 0 && Math.abs(along(L.turn, k)) > most + 1e-4) k = Math.max(0, k - .25)
-      r.leaf.position.fromArray([0, 1, 2].map(c => along(L.at, k, c))); r.leaf.rotation.y = along(L.turn, k)
-      for (const t of ['leaf', 'guard']) bend(r, t, [0, 1].map(c => along(L[t], k, c)))
+    // листы перед титулом: S.leaf 0…1 переворачивает первый, 1…2 второй. Лист не обгоняет крышку
+    if (r.leaf && data?.leaf) for (const [n, name, tracks] of [[0, 'leaf', ['leaf', 'guard']], [1, 'next', ['next']]]) {
+      const L = data.leaf, last = L.turn.length - 1, most = Math.abs(L.turn[last]) * a / angle, on = clamp((active ? S.leaf : 0) - n, 0, 1)
+      let k = on * last; while (k > 0 && Math.abs(along(L.turn, k)) > most + 1e-4) k = Math.max(0, k - .25)
+      const at = [0, 1, 2].map(c => along(L.at, k, c)); if (n) at[2] += mixn(-.00011, .00022, on)      // второй лежит под первым, а перевёрнутый — поверх него
+      r[name].position.fromArray(at); r[name].rotation.y = along(L.turn, k)
+      for (const t of tracks) bend(r, t, [0, 1].map(c => along(L[t === 'guard' ? 'guard' : 'leaf'], k, c)))
     }
     r.outer.visible = Math.abs(p.x * 100) < W / 2 + bw * p.s / 9 && Math.abs(p.y * 100) < H / 2 + bh * p.s / 18
     const w = mixn(bt, across(b, yaw), e) * px

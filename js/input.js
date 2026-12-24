@@ -63,7 +63,9 @@ export function bindInput(el, tag, act) {
     if (S.zoomTo > 1.04) return act.zoom(1)
     if (S.view === 'title') return act.view('open')
     if (S.to.open < .5) return act.view('open')
-    return hit.page ? act.view('title') : act.zoom(2, x, y)
+    // правая страница листает к титулу, левая обратно
+    if (hit.page) return S.to.leaf < act.leaves() - 1 ? act.page(1) : act.view('title')
+    return S.to.leaf > 0 ? act.page(-1) : act.zoom(2, x, y)
   }
   function hover(x, y) {
     const hit = pick(x, y)

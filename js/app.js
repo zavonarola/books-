@@ -18,7 +18,9 @@ const VIEWS = {
   title: { yaw: 0, pitch: 0, roll: 0, open: 1, leaf: 1, focus: 1 },
 }
 
+const leaves = () => S.books[S.index].leaves || 1
 const act = {
+  leaves,
   // still: подойти или отойти под тем же углом, без поворота. Так работает колесо мыши
   mode(m, still) {
     if (S.mode === m) return
@@ -32,9 +34,10 @@ const act = {
   },
   view(v) {
     act.mode('look'); S.view = v
-    const p = VIEWS[v]; Object.assign(S.to, p, { yaw: turn(S.to.yaw, p.yaw) })
+    const p = VIEWS[v]; Object.assign(S.to, p, { yaw: turn(S.to.yaw, p.yaw) }); if (p.leaf) S.to.leaf = leaves()
     act.zoom(1); marks(); wake()
   },
+  page(d) { S.to.leaf = clamp(S.to.leaf + d, 0, leaves()); S.view = 'open'; marks(); wake() },
   free() { if (S.view) { S.view = ''; marks() } },
   // Колесо назад, когда всё уже видно целиком: от титула к развороту, от закрытой книги к полке
   away() {
@@ -72,10 +75,10 @@ const place = b => [b.place, b.publisher, b.year].filter(Boolean).join(', ')
 function about() {
   const b = S.books[S.index], cm = v => (v / 10).toLocaleString('ru', { maximumFractionDigits: 1 })
   $('#name').textContent = `${b.title}. ${b.author}`
-  $('#author').textContent = b.author; $('#imprint').textContent = place(b)
+  $('#author').textContent = b.author; $('#imprint').textContent = b.brief || place(b)
   $('#count').textContent = `${S.index + 1} из ${S.books.length}`
   $('#card-title').textContent = b.title
-  const facts = [['Автор', b.author], ['Издание', b.edition], ['Часть', b.part], ['Издано', place(b)], ['Переплёт', b.binding], ['Размер', b.size && `${b.measured ? '' : 'примерно '}${cm(b.size[0])} × ${cm(b.size[1])} × ${cm(b.size[2])} см`], ['Примечание', b.note]]
+  const facts = [['Автор', b.author], ['Издание', b.edition], ['Часть', b.part], ['Издано', place(b)], ['Переплёт', b.binding], ['Размер', b.size && `${b.measured ? '' : 'примерно '}${(b.show || b.size).map(cm).join(' × ')} см`], ['Примечание', b.note]]
   const touch = matchMedia('(pointer: coarse)').matches, many = S.books.length > 1
   $('#how').textContent = touch
     ? 'Один палец поворачивает книгу, два приближают и двигают.' + (many ? ' Проведите по полке, чтобы листать.' : '')
