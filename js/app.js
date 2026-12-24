@@ -98,7 +98,7 @@ function about() {
 
 let sort = 'shelf'
 function rows() {
-  const by = { shelf: () => 0, author: (p, q) => p.b.surname.localeCompare(q.b.surname, 'ru'), title: (p, q) => p.b.title.localeCompare(q.b.title, 'ru'), year: (p, q) => (p.b.year || 0) - (q.b.year || 0) }[sort]
+  const by = { shelf: () => 0, year: (p, q) => (p.b.year || 0) - (q.b.year || 0) }[sort]
   $('#rows').replaceChildren(...S.books.map((b, i) => ({ b, i })).sort(by).map(({ b, i }) => {
     const li = document.createElement('li'), btn = document.createElement('button'), t = document.createElement('span'), w = document.createElement('span'), y = document.createElement('span')
     btn.dataset.i = i; t.className = 't'; w.className = 'w'; y.className = 'y'; t.textContent = b.title; w.textContent = b.author; y.textContent = b.year || ''
