@@ -4,17 +4,16 @@
 @font-face { font-family: 'Science Gothic'; font-weight: 500; font-stretch: 50% 200%; font-display: block; src: url(fonts/science-gothic-cyrillic.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116 }
 @font-face { font-family: 'Science Gothic'; font-weight: 500; font-stretch: 50% 200%; font-display: block; src: url(fonts/science-gothic-cyrillic-ext.woff2) format('woff2'); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F }
 @font-face { font-family: 'Science Gothic'; font-weight: 500; font-stretch: 50% 200%; font-display: block; src: url(fonts/science-gothic-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122 }
-@font-face { font-family: 'Golos Text'; font-weight: 400 900; font-display: swap; src: url(fonts/golos-text-cyrillic.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116 }
-@font-face { font-family: 'Golos Text'; font-weight: 400 900; font-display: swap; src: url(fonts/golos-text-cyrillic-ext.woff2) format('woff2'); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F }
-@font-face { font-family: 'Golos Text'; font-weight: 400 900; font-display: swap; src: url(fonts/golos-text-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122 }
-/* в Golos Text нет ѣ и ѳ, они собраны из его же букв */
-@font-face { font-family: 'Old Letters'; font-weight: 400; font-display: swap; src: url(fonts/old-letters-400.woff2) format('woff2'); unicode-range: U+0462-0463, U+0472-0473 }
-@font-face { font-family: 'Old Letters'; font-weight: 500; font-display: swap; src: url(fonts/old-letters-500.woff2) format('woff2'); unicode-range: U+0462-0463, U+0472-0473 }
-@font-face { font-family: 'Old Letters'; font-weight: 600; font-display: swap; src: url(fonts/old-letters-600.woff2) format('woff2'); unicode-range: U+0462-0463, U+0472-0473 }
+@font-face { font-family: 'Philosopher'; font-weight: 400; font-display: swap; size-adjust: 110%; src: url(fonts/philosopher-cyrillic-400-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116 }
+@font-face { font-family: 'Philosopher'; font-weight: 400; font-display: swap; size-adjust: 110%; src: url(fonts/philosopher-cyrillic-ext-400-normal.woff2) format('woff2'); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F }
+@font-face { font-family: 'Philosopher'; font-weight: 400; font-display: swap; size-adjust: 110%; src: url(fonts/philosopher-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122 }
+@font-face { font-family: 'Philosopher'; font-weight: 700; font-display: swap; size-adjust: 110%; src: url(fonts/philosopher-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116 }
+@font-face { font-family: 'Philosopher'; font-weight: 700; font-display: swap; size-adjust: 110%; src: url(fonts/philosopher-cyrillic-ext-700-normal.woff2) format('woff2'); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F }
+@font-face { font-family: 'Philosopher'; font-weight: 700; font-display: swap; size-adjust: 110%; src: url(fonts/philosopher-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122 }
 
 * { box-sizing: border-box; min-width: 0 }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none }
-body { background: radial-gradient(75% 85% at 80% 92%, var(--hot), transparent 78%), linear-gradient(172deg, var(--low), var(--mid) 92%) var(--mid); color: var(--ink); font: 400 16px/1.45 'Old Letters', 'Golos Text', 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none }
+body { background: radial-gradient(75% 85% at 80% 92%, var(--hot), transparent 78%), linear-gradient(172deg, var(--low), var(--mid) 92%) var(--mid); color: var(--ink); font: 400 16px/1.45 'Philosopher', Georgia, serif; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
 svg { display: block }
