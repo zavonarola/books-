@@ -159,3 +159,8 @@ header button { pointer-events: auto }
 .flat #stage img { position: absolute; left: 50%; bottom: calc(var(--foot) + var(--bar) + 10px); height: 56%; transform: translateX(-50%); box-shadow: -30px 30px 60px color-mix(in srgb, var(--deep) 60%, transparent) }
 .flat[data-mode=look] #stage img { height: calc(100% - var(--foot) - var(--bar) - 60px); max-width: calc(100% - 28px); object-fit: contain }
 .flat #bar { background: color-mix(in srgb, var(--deep) 55%, transparent) }
+
+/* Телефон: стекло рисует браузер, фон без смешивания слоёв, название едет готовой картинкой */
+.lite #bar .glass-container { border-radius: calc(var(--bar) / 2); overflow: hidden; -webkit-backdrop-filter: blur(9px) saturate(1.35) brightness(1.06); backdrop-filter: blur(9px) saturate(1.35) brightness(1.06) }
+.lite #bg::after { mix-blend-mode: normal; opacity: .04 }
+.lite #wall svg { will-change: transform }

@@ -1,6 +1,6 @@
 // Сборка сайта: список книг, виды, цвета, название, заставка
 import { S, changed, onChange, clamp, mixn, smooth, turn, QUARTER, SPINE } from './state.js'
-import { loadList } from './load.js'
+import { LITE, loadList } from './load.js'
 import { mountStage, mountBack, model, spines, glass, paintHooks, wake } from './stage.js'
 import { LiveGlass } from './glass.js'
 import { makeTitle } from './title.js'
@@ -58,7 +58,7 @@ const act = {
       Object.assign(S, { yaw: near && b.yaw || QUARTER, pitch: 0, open: 0, leaf: 0, focus: 0 }); Object.assign(S.to, { yaw: turn(S.yaw, QUARTER), pitch: 0, roll: 0, open: 0, leaf: 0, focus: 0 })
       if (S.mode === 'look') act.mode('shelf')
       about(); changed()
-      location.replace('#' + S.books[i].id)
+      clearTimeout(act.mark); act.mark = setTimeout(() => location.replace('#' + S.books[S.index].id), 700)
     }
     S.posTo = i; wake()
   },
@@ -115,7 +115,7 @@ function rows() {
 // ——— Цвета и название: при листании перетекают от книги к книге ———
 const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16) / 255), css = c => `rgb(${c.map(v => Math.round(v * 255)).join(', ')})`
 const blend = (p, q, t) => rgb(p).map((v, i) => mixn(v, rgb(q)[i], t))
-let painted = '', lit = null
+let painted = '', dyed = '', lit = null
 const titles = new Map()
 function titleOf(i) {
   if (!titles.has(i)) { const el = makeTitle(S.books[i].title, S.wallW, S.wallH); titles.set(i, el); $('#wall').append(el) }
@@ -130,10 +130,14 @@ function paint() {
   const mark = a + ' ' + b + ' ' + t.toFixed(3) + ' ' + S.wallW + ' ' + S.wallH
   if (mark === painted) return
   painted = mark
-  const p = S.books[a].colors, q = S.books[b].colors, mix = k => blend(p[k], q[k], t)
-  S.tone = { a: mix('a'), b: mix('b'), c: mix('c') }; S.deep = css(mix('deep'))
-  root.style.setProperty('--deep', S.deep); root.style.setProperty('--ink', css(mix('ink'))); root.style.setProperty('--hot', css(S.tone.b)); root.style.setProperty('--mid', css(S.tone.a)); root.style.setProperty('--low', css(S.tone.c))
-  if (S.rig && (!lit || lit.a !== a || lit.b !== b || Math.abs(lit.t - t) > .14 || t === 0)) { S.rig.paint({ a: css(S.tone.a), b: css(S.tone.b), c: css(S.tone.c), deep: S.deep }); lit = { a, b, t }; wake() }
+  // цвета трогаем, только если они и правда меняются: отражения комнаты пересчитывать дорого
+  const p = S.books[a].colors, q = S.books[b].colors, same = Object.keys(p).every(k => p[k] === q[k]), mix = k => blend(p[k], q[k], t), hue = Object.values(p).join() + (same ? '' : Object.values(q).join() + t.toFixed(3))
+  if (hue !== dyed) {
+    dyed = hue; S.toned = true
+    S.tone = { a: mix('a'), b: mix('b'), c: mix('c') }; S.deep = css(mix('deep'))
+    root.style.setProperty('--deep', S.deep); root.style.setProperty('--ink', css(mix('ink'))); root.style.setProperty('--hot', css(S.tone.b)); root.style.setProperty('--mid', css(S.tone.a)); root.style.setProperty('--low', css(S.tone.c))
+  }
+  if (S.rig && hue !== lit?.hue && (!lit || same || Math.abs(lit.t - t) > .14 || t === 0)) { S.rig.paint({ a: css(S.tone.a), b: css(S.tone.b), c: css(S.tone.c), deep: S.deep }); lit = { hue, t }; wake() }
   // два названия делят стену, как книги полку: одно сжимается, другое раздвигается
   const one = titleOf(a), two = t ? titleOf(b) : null
   for (const el of titles.values()) if (el !== one && el !== two) el.style.display = 'none'
@@ -142,7 +146,7 @@ function paint() {
   if (two) { two.style.display = t < .04 ? 'none' : ''; two.style.transformOrigin = '100% 0'; two.style.transform = `scaleX(${Math.max(.001, t * 1.02 - .02)})` }
 }
 paintHooks.push(paint, () => app.classList.toggle('zoomed', S.zoomTo > 1.04))
-S.relight = () => { painted = ''; lit = null; paint(); wake(600) }
+S.relight = () => { painted = dyed = ''; lit = null; paint(); wake(600) }
 
 // ——— Размеры ———
 function measure() {
@@ -168,12 +172,12 @@ async function start() {
   S.books = await loadList()
   const want = S.books.findIndex(b => '#' + b.id === location.hash)
   S.index = S.pos = S.posTo = want >= 0 ? want : Math.floor((S.books.length - 1) / 2)      // по умолчанию открыта средняя книга полки
-  app.classList.toggle('one', S.books.length === 1)
+  app.classList.toggle('one', S.books.length === 1); document.body.classList.toggle('lite', LITE)
   await document.fonts.load('500 100px "Science Gothic"', S.books.map(b => b.title.toUpperCase()).join(' ')).catch(() => {})
   about(); rows(); measure(); paint()
 
   if (!webgl()) return flat()
-  let got = 0; const book = S.books[S.index], total = book.weight || 1.35e6
+  let got = 0; const book = S.books[S.index], total = (LITE ? book.light : book.weight) || 1.35e6
   mountBack($('#bg'), book.colors)
   setTimeout(() => document.body.classList.add('lit'), 60)
   mountStage($('#stage'))
@@ -184,7 +188,12 @@ async function start() {
   }).first
   await Promise.all([first, S.books.length > 1 && spines(), new Promise(r => { S.started = () => { S.relight(); r() } }), new Promise(r => setTimeout(r, S.calm || S.fast ? 0 : 1500))])
 
-  glass.bar = new LiveGlass({ type: 'pill' }); $('#bar').prepend(glass.bar.element)
+  // шейдеры собираем до выхода полки, чтобы первое открытие книги не споткнулось
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); try { S.gl.compile(S.scene, S.camera) } catch {}
+
+  // стекло библиотеки каждый кадр копирует картинку сцены. Телефону это тяжело, там стекло рисует сам браузер
+  if (LITE) { const g = document.createElement('div'); g.className = 'glass-container'; $('#bar').prepend(g) }
+  else { glass.bar = new LiveGlass({ type: 'pill' }); $('#bar').prepend(glass.bar.element) }
   bindInput($('#stage'), $('#tag'), act)
   const from = mark.getBoundingClientRect()
   mark.style.setProperty('--load', '100%'); S.ready = true; app.classList.add('open'); measure(); changed()
@@ -222,7 +231,7 @@ $('#meta').onclick = () => act.card(); $('#card-close').onclick = () => act.card
 $('#sort').addEventListener('click', e => { const s = e.target.closest('button')?.dataset.sort; if (s) { sort = s; rows() } })
 $('#full').hidden = !document.fullscreenEnabled
 $('#full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(() => { $('#full').hidden = true })
-addEventListener('resize', () => S.books.length && measure())
+addEventListener('resize', () => S.books.length && (app.clientWidth !== S.W || app.clientHeight !== S.H) && measure())
 addEventListener('hashchange', () => { const i = S.books.findIndex(b => '#' + b.id === location.hash); if (i >= 0) act.go(i) })
 S.act = act; S.glass = glass; window.library = S
 

@@ -1,10 +1,10 @@
 // Свет, отражения и мягкая тень книг на стене
 const T = window.THREE
 
-export function makeRig(gl, scene) {
+export function makeRig(gl, scene, sharp = 2048) {
   // Лампа стоит близко, поэтому свет заметно спадает от верхнего угла книги к нижнему
   const key = new T.SpotLight('#fff1dd', 1, 0, .62, .5, 2)
-  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0006; key.shadow.normalBias = .015; key.shadow.radius = 4
+  key.castShadow = true; key.shadow.mapSize.set(sharp, sharp); key.shadow.bias = -.0006; key.shadow.normalBias = .015; key.shadow.radius = 4
   const glowA = new T.DirectionalLight('#fff', 1), glowB = new T.DirectionalLight('#fff', 1)
   glowA.position.set(8, -1, -3.2); glowB.position.set(-7, 3, -4)
   const day = new T.HemisphereLight('#ffffff', '#efe8dc', 0)      // ровный дневной свет для просмотра страниц

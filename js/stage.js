@@ -1,36 +1,61 @@
 // 3D-сцена на react-three-fiber: полка и выбранная книга
 import { S, spring, clamp, mixn, smooth, onChange, QUARTER, SPINE } from './state.js'
-import { bookUrl, loadModel, loadTexture, flatNormal, dull, paper, solid, shelfGeometry } from './load.js'
+import { LITE, bookUrl, loadModel, loadTexture, flatNormal, dull, paper, solid, shelfGeometry } from './load.js'
 import { makeRig } from './rig.js'
 import { LiveGlass } from './glass.js'
 
 const T = window.THREE, h = React.createElement, { Canvas, useFrame, useThree } = window.Fiber
-const FOV = 22, KEEP = matchMedia('(pointer: coarse)').matches ? 2 : 4
+const FOV = 22, KEEP = LITE ? 5 : 4
 
 // ——— Модели и текстуры ———
 const models = new Map()
 let wakeUntil = 0
 export const wake = (ms = 250) => { wakeUntil = Math.max(wakeUntil, performance.now() + ms) }
 
+// Картинки отдаём видеокарте по одной и только когда ничего не движется: иначе листание спотыкается
+const uploads = []
+let drained = 0
+const texture = (...a) => loadTexture(...a).then(t => new Promise(ok => uploads.push(() => { S.gl?.initTexture(t); ok(t) })))
+function drain(moving, now) {
+  if (!uploads.length || (S.ready && moving && now - drained < 900)) return
+  drained = now
+  // хотя бы одну, а дальше пока не потратили 4 мс
+  do uploads.shift()(); while (uploads.length && performance.now() - now < (S.ready ? 4 : 40))
+}
+
+// На телефоне у книги два набора картинок: лёгкий (…-m.webp) для полки и подробный, который едет,
+// только когда книгу берут в руки. На компьютере сразу подробный
+const LIGHT = ['cover', 'spine', 'spine-n', 'cover-n', 'edge', 'edge-n', 'leather']
 export function model(book, onBytes) {
   let m = models.get(book.id); if (m) return m
-  m = { book, maps: {}, data: null, subs: new Set() }
+  m = { book, maps: {}, fine: {}, data: null, subs: new Set() }
   models.set(book.id, m)
   const show = () => { m.subs.forEach(f => f()); wake(400) }
-  const get = n => loadTexture(bookUrl(book.id, n + '.webp'), !/-(n|mr)$/.test(n), onBytes).then(t => { if (m.gone) return t.dispose(); m.maps[n]?.dispose(); m.maps[n] = t; show() })
+  const get = (n, into, file = n) => texture(bookUrl(book.id, file + '.webp'), !/-(n|mr)$/.test(n), into === m.maps ? onBytes : undefined).then(t => { if (m.gone || (into !== m.maps && into !== m.fine)) return t.dispose(); into[n]?.dispose(); into[n] = t; show() })
   const mesh = loadModel(book.id, onBytes).then(d => { if (!m.gone) { m.data = d; show() } })
-  m.first = Promise.all([mesh, ...['cover', 'spine', 'spine-n', 'cover-n', 'edge', 'edge-n', 'leather', ...(book.gilt ? ['cover-mr', 'spine-mr'] : [])].map(get)])
-  m.first.catch(() => {})
-  let rest; m.rest = () => rest ||= m.first.then(() => Promise.all([...new Set(m.data.parts.flatMap(p => [p.map, p.normal, p.mr]))].filter(n => n && !m.maps[n]).map(get))).catch(() => {})
+  m.first = Promise.all([mesh, ...LIGHT.concat(book.gilt ? ['cover-mr', 'spine-mr'] : []).map(n => get(n, m.maps, LITE ? n + '-m' : n))])
+  m.first.then(() => setTimeout(() => uploads.push(() => S.scene && S.gl.compile(S.scene, S.camera)), 80)).catch(() => {})      // шейдеры новой книги собираем в покое
+  const need = into => [...new Set(m.data.parts.flatMap(p => [p.map, p.normal, p.mr]))].filter(n => n && !into[n])
+  let pages, rest
+  // страницы сначала приезжают маленькими, чтобы книга не открывалась пустой
+  m.pages = () => pages ||= m.first.then(() => LITE && Promise.all(need(m.maps).filter(n => !/-n$/.test(n)).map(n => get(n, m.maps, n + '-m')))).catch(() => {})
+  m.rest = () => rest ||= m.pages().then(() => {
+    const into = LITE ? m.fine : m.maps, names = need(into)
+    names.sort((a, b) => /^(cover|title|plate|fly|leaf)/.test(b) - /^(cover|title|plate|fly|leaf)/.test(a))
+    return Promise.all(names.map(n => get(n, into)))
+  }).catch(() => {})
+  // книгу поставили обратно: подробные картинки больше не нужны
+  m.lean = () => { if (!LITE || !rest) return; rest = null; Object.values(m.fine).forEach(t => t.dispose()); m.fine = {}; m.subs.forEach(f => f()) }
   return m
 }
-// Полные текстуры держим только у последних книг, иначе 20 томов займут всю видеопамять
+// Текстуры держим только у ближних книг, иначе 20 томов займут всю видеопамять
 function trim() {
+  for (const m of models.values()) if (m.book !== S.books[S.index]) m.lean()
   if (models.size <= KEEP) return
   const far = [...models.values()].sort((p, q) => Math.abs(S.books.indexOf(q.book) - S.index) - Math.abs(S.books.indexOf(p.book) - S.index))
   for (const m of far.slice(0, models.size - KEEP)) {
     if (Math.abs(S.books.indexOf(m.book) - S.index) <= 1) continue
-    m.gone = true; Object.values(m.maps).forEach(t => t.dispose()); m.data?.parts.forEach(p => p.geometry.dispose()); m.data = null
+    m.gone = true; Object.values(m.maps).concat(Object.values(m.fine)).forEach(t => t.dispose()); m.data?.parts.forEach(p => p.geometry.dispose()); m.data = null
     models.delete(m.book.id); m.subs.forEach(f => f())
   }
 }
@@ -40,7 +65,7 @@ const small = new Map(), coming = []
 export const spines = () => { S.books.forEach((b, i) => Math.abs(i - S.index) < 8 && smallMap(b, 'spine-s', true)); return Promise.all(coming) }
 function smallMap(book, name, want) {
   const k = book.id + name
-  if (!small.has(k) && want) { small.set(k, null); coming.push(loadTexture(bookUrl(book.id, name + '.webp'), true).then(t => { small.set(k, t); bumpAll(); wake() }).catch(() => {})) }
+  if (!small.has(k) && want) { small.set(k, null); coming.push(texture(bookUrl(book.id, name + '.webp'), true).then(t => { small.set(k, t); bumpAll(); wake() }).catch(() => {})) }
   return small.get(k) || null
 }
 let bumpAll = () => {}
@@ -49,15 +74,16 @@ let bumpAll = () => {}
 const refs = []
 const hold = (i, k) => r => { (refs[i] ||= {})[k] = r }
 
+const inside = p => p.morph || p.moving > 1 || /^(title|plate|lining|fly|leaf)/.test(p.map)      // у закрытой книги этого не видно, значит, и рисовать не надо
 const gilded = p => p.map === 'edge' && p.normal && p.metal > .1      // золочёный обрез
 function Real({ m, i }) {
-  const blank = React.useMemo(() => solid(m.book.leather), [m])
-  const piece = (p, k) => h('mesh', { key: k, args: [p.geometry], castShadow: true, receiveShadow: true, ref: p.morph ? hold(i, 'bend-' + (p.track || 'cover') + k) : undefined },
+  const blank = React.useMemo(() => solid(m.book.leather), [m]), has = n => m.fine[n] || m.maps[n]
+  const piece = (p, k) => h('mesh', { key: k, args: [p.geometry], castShadow: true, receiveShadow: true, ref: inside(p) ? hold(i, (p.morph ? 'bend-' + (p.track || 'cover') : 'page-') + k) : undefined },
     h('meshStandardMaterial', {
-      map: p.map ? m.maps[p.map] || (/^(cover|spine)$/.test(p.map) && smallMap(m.book, p.map + '-s')) || (/^(title|plate|lining|fly|leaf)/.test(p.map) ? paper : blank) : null,      // пока едет подробная, показываем маленькую
-      normalMap: p.normal ? m.maps[p.normal] || flatNormal : null, normalScale: [p.normalScale * 1.25, -p.normalScale * 1.25],
+      map: p.map ? has(p.map) || (/^(cover|spine)$/.test(p.map) && smallMap(m.book, p.map + '-s')) || (/^(title|plate|lining|fly|leaf)/.test(p.map) ? paper : blank) : null,      // пока едет подробная, показываем маленькую
+      normalMap: p.normal ? has(p.normal) || flatNormal : null, normalScale: [p.normalScale * 1.25, -p.normalScale * 1.25],
       color: new T.Color(...p.color), roughness: gilded(p) ? .4 : p.rough, metalness: gilded(p) ? .62 : p.metal,
-      ...(p.mr ? { metalnessMap: m.maps[p.mr] || dull, roughnessMap: m.maps[p.mr] || dull } : {}),
+      ...(p.mr ? { metalnessMap: has(p.mr) || dull, roughnessMap: has(p.mr) || dull } : {}),
       vertexColors: !!p.col, side: p.both ? T.DoubleSide : T.FrontSide,
     }))
   return h(React.Fragment, null,
@@ -105,7 +131,12 @@ function Book({ book, i }) {
   if (S.ready && S.books.length > 1) for (const n of ['spine-s', ...(Math.abs(i - S.index) < 3 ? ['cover-s'] : [])]) smallMap(book, n, true)      // маленькие снимки держим у всех: они нужны, когда книга вернётся на полку
   const m = near ? model(book) : models.get(book.id)
   React.useEffect(() => { if (!m) return; m.subs.add(bump); return () => m.subs.delete(bump) }, [m])
-  React.useEffect(() => { if (m && i === S.index) m.rest() })      // титул, форзац и оборот только у выбранной книги
+  // титул, форзац и оборот только у выбранной книги; на телефоне подробные едут, когда её взяли в руки
+  React.useEffect(() => {
+    if (!m || i !== S.index) return
+    if (!LITE || S.mode === 'look') return void m.rest()
+    const t = setTimeout(() => m.pages(), 900); return () => clearTimeout(t)
+  })
   return h('group', { ref: hold(i, 'outer') }, h('group', { ref: hold(i, 'turn') },
     h('mesh', { ref: hold(i, 'touch'), 'rotation-x': -Math.PI / 2, scale: [book.size[0] / 1000 + .05, book.size[2] / 1000 + .05, 1], renderOrder: 2, layers: 1 }, h('planeGeometry'), h('meshBasicMaterial', { map: blob(), color: '#0b0b0d', transparent: true, depthWrite: false })),
     h('group', { ref: hold(i, 'shift') }, m?.data ? h(Real, { m, i }) : h(Simple, { book, i }))))
@@ -167,7 +198,8 @@ function arrange(D) {
       r[name].position.fromArray(at); r[name].rotation.y = along(L.turn, k)
       for (const t of tracks) bend(r, t, [0, 1].map(c => along(L[t === 'guard' ? 'guard' : 'leaf'], k, c)))
     }
-    r.outer.visible = Math.abs(p.x * 100) < W / 2 + bw * p.s / 9 && Math.abs(p.y * 100) < H / 2 + bh * p.s / 18
+    for (const k in r) if (r[k] && /^(bend|page)-/.test(k)) r[k].visible = open > .002 || !S.ready
+    r.outer.visible = !S.ready || Math.abs(p.x * 100) < W / 2 + bw * p.s / 9 && Math.abs(p.y * 100) < H / 2 + bh * p.s / 18
     const w = mixn(bt, across(b, yaw), e) * px
     spots[i] = { x0: W / 2 + x - w / 2 - 1, x1: W / 2 + x + w / 2 + 1, y0: S.barTop - 6 - bh * px, y1: S.barTop, size: Math.max(bw, bh) / 1000 * p.s }
     if (r.touch) { r.touch.position.y = -bh / 2000 + .0004; r.touch.material.opacity = .85 * (1 - S.look) * (1 - S.list) * smooth(S.rise * 1.6 - .6) }
@@ -235,7 +267,7 @@ function govern(dt, setDpr) {
   if (S.fixed || S.calm || dt > .3) return
   pace.sum += dt; if (++pace.n < 40) return
   const mean = pace.sum / pace.n; pace.n = pace.sum = 0
-  if (mean > .03 && pace.level < 3) setDpr(startDpr() * [1, .78, .6, .45][++pace.level])
+  if (mean > (LITE ? .023 : .03) && pace.level < 3) { setDpr(startDpr() * [1, .78, .6, .45][++pace.level]); wake(400) }
 }
 const startDpr = () => Math.min(window.devicePixelRatio || 1, S.maxDpr || 2, Math.max(1, Math.sqrt(4.6e6 / (innerWidth * innerHeight))))
 
@@ -259,8 +291,10 @@ function frame({ gl, scene, camera, rig, setDpr }, dt) {
   view(camera)
   paintHooks.forEach(f => f())
 
+  const moving = S.held || Math.abs(S.pos - S.posTo) > .01 || Math.abs(S.zoom - S.zoomTo) > .01 || Math.abs(S.look - (S.mode === 'look')) > .02 || Math.abs(S.list - (S.mode === 'list')) > .02 || ['yaw', 'pitch', 'open', 'leaf', 'focus'].some(k => Math.abs(S[k] - to[k]) > .015)
   const now = performance.now(), sum = S.W + S.H * 3 + S.barTop * 7, busy = live || now < wakeUntil || sum !== signature
   signature = sum
+  drain(moving, now)
   const stage = gl.domElement
   if (busy) {
     govern(real, setDpr)
@@ -270,8 +304,9 @@ function frame({ gl, scene, camera, rig, setDpr }, dt) {
     gl.setClearColor(0, 0); gl.render(scene, camera)
   }
   // фону хватает 30 кадров в секунду, на быстрых экранах это заметно экономит батарею
-  const fresh = S.tick && (live || (S.calm ? busy : now - S.ticked > 31))
-  if (fresh) { S.ticked = now; S.tick() }
+  // телефону хватает 15, а пока книга движется, фон ждёт
+  const fresh = S.tick && (LITE ? (S.toned || !moving) && !S.calm && now - S.ticked > 64 || S.calm && busy && now - S.ticked > 200 : live || (S.calm ? busy : now - S.ticked > 31))
+  if (fresh) { S.ticked = now; S.toned = false; S.tick() }
   if (glass.bar && S.bar && (busy || fresh || !S.tick)) {
     const r = S.bar, mx = Math.min(40, r.x), m = 40, w = r.w + mx * 2, q = r.h + m * 2
     under(barSheet, Math.round(w * .6), Math.round(q * .6), r.x - mx, r.y - m, w, q, x => layer(x, stage, r.x - mx, r.y - m, w, q))
@@ -281,8 +316,8 @@ function frame({ gl, scene, camera, rig, setDpr }, dt) {
 
 function Stage() {
   const { gl, scene, camera, setDpr } = useThree(), [, bump] = React.useReducer(x => x + 1, 0)
-  const rig = React.useMemo(() => makeRig(gl, scene), [gl, scene])
-  React.useEffect(() => { bumpAll = bump; S.rig = rig; camera.layers.enable(1); const off = onChange(() => { bump(); setTimeout(trim, 900) }); S.camera = camera; S.gl = gl; gl.domElement.addEventListener('webglcontextrestored', () => S.relight?.()); S.started?.(); return off }, [])
+  const rig = React.useMemo(() => makeRig(gl, scene, LITE ? 1024 : 2048), [gl, scene])
+  React.useEffect(() => { bumpAll = bump; S.rig = rig; camera.layers.enable(1); const off = onChange(() => { bump(); setTimeout(trim, 900) }); S.camera = camera; S.gl = gl; S.scene = scene; gl.domElement.addEventListener('webglcontextrestored', () => S.relight?.()); S.started?.(); return off }, [])
   useFrame((_, dt) => frame({ gl, scene, camera, rig, setDpr }, dt), 1)
   return h(React.Fragment, null, h(ShelfTop, { rig }), S.books.map((book, i) => h(Book, { key: book.id, book, i, v: S.index })))
 }
@@ -307,7 +342,7 @@ function Dye() {
   return null
 }
 export function mountBack(el, colors) {
-  window.createRoot(el).render(h(window.ShaderGradientCanvas, { style: { position: 'absolute', inset: 0 }, pixelDensity: S.backDensity || .7, fov: 45, pointerEvents: 'none', lazyLoad: false, preserveDrawingBuffer: true },
+  window.createRoot(el).render(h(window.ShaderGradientCanvas, { style: { position: 'absolute', inset: 0 }, pixelDensity: S.backDensity || (LITE ? .5 : .7), fov: 45, pointerEvents: 'none', lazyLoad: false, preserveDrawingBuffer: true },
     h(window.ShaderGradient, {
       control: 'props', shader: 'defaults', type: 'waterPlane', animate: S.calm ? 'off' : 'on', grain: 'off', lightType: '3d', brightness: 1.05, reflection: .1, enableTransition: false,
       color1: colors.a, color2: colors.b, color3: colors.c, uDensity: 1.1, uStrength: 1.7, uSpeed: .1, uFrequency: 5.5, uAmplitude: 1, uTime: 0,
