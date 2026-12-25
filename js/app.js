@@ -134,7 +134,7 @@ function signs() {
   $('#signs').replaceChildren(...Object.entries(KINDS).flatMap(([kind, name]) => {
     const list = all.filter(a => a.m.kind === kind); if (!list.length) return []
     return [make('h2', '', name), ...list.map(({ b, i, m }) => {
-      const box = make('article'), scan = make('button', 'scan'), im = make('img'), words = make('div'), said = make('p', 'said'), go = make('button', 'go', 'Показать в книге')
+      const box = make('article'), scan = make('button', m.cut ? 'scan cut' : 'scan'), im = make('img'), words = make('div'), said = make('p', 'said'), go = make('button', 'go', 'Показать в книге')
       im.src = `books/${b.id}/${m.img}`; [im.width, im.height] = m.size; im.loading = 'lazy'; im.alt = m.title + ', снимок'; scan.append(im); scan.setAttribute('aria-label', 'Показать в книге: ' + m.title)
       m.text.forEach((line, n) => { if (n) said.append(document.createElement('br')); said.append(line) })
       words.append(make('h3', '', m.title), make('p', 'src', `${b.title}, ${b.year}, ${m.where}`), said, make('p', 'say', m.note), go)
