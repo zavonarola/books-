@@ -78,7 +78,7 @@ const inside = p => p.morph || p.moving > 1 || /^(title|plate|lining|fly|leaf)/.
 const gilded = p => p.map === 'edge' && p.normal && p.metal > .1      // золочёный обрез
 function Real({ m, i }) {
   const blank = React.useMemo(() => solid(m.book.leather), [m]), has = n => m.fine[n] || m.maps[n]
-  const piece = (p, k) => h('mesh', { key: k, args: [p.geometry], castShadow: true, receiveShadow: true, ref: inside(p) ? hold(i, (p.morph ? 'bend-' + (p.track || 'cover') : 'page-') + k) : undefined },
+  const piece = (p, k) => h('mesh', { key: k, name: p.map || '', args: [p.geometry], castShadow: true, receiveShadow: true, ref: inside(p) ? hold(i, (p.morph ? 'bend-' + (p.track || 'cover') : 'page-') + k) : undefined },
     h('meshStandardMaterial', {
       map: p.map ? has(p.map) || (/^(cover|spine)$/.test(p.map) && smallMap(m.book, p.map + '-s')) || (/^(title|plate|lining|fly|leaf)/.test(p.map) ? paper : blank) : null,      // пока едет подробная, показываем маленькую
       normalMap: p.normal ? has(p.normal) || flatNormal : null, normalScale: [p.normalScale * 1.25, -p.normalScale * 1.25],
@@ -231,6 +231,23 @@ function onScreen(p, D) {
   const k = D / (D - spot3.z) * 100
   return [.5 + spot3.x * k / S.W, .5 - spot3.y * k / S.H]
 }
+// Где на экране сейчас точка страницы: name — картинка страницы, u и v — доли её ширины и высоты
+export function locate(name, u, v) {
+  const r = refs[S.index]; if (!r?.outer) return null
+  r.outer.updateWorldMatrix(true, true); let at = null
+  r.outer.traverse(o => {
+    if (at || !o.isMesh || o.name !== name) return
+    const uv = o.geometry.attributes.uv, ix = o.geometry.index.array, w = new T.Vector3(), p = new T.Vector3(), sum = new T.Vector3(), q = new T.Vector3(u, v, 0), t3 = i => new T.Vector3(uv.getX(i), uv.getY(i), 0)
+    for (let i = 0; i < ix.length && !at; i += 3) {
+      const A = t3(ix[i]), B = t3(ix[i + 1]), C = t3(ix[i + 2])
+      if (!T.Triangle.getBarycoord(q, A, B, C, w) || w.x < -1e-4 || w.y < -1e-4 || w.z < -1e-4) continue
+      sum.set(0, 0, 0); [w.x, w.y, w.z].forEach((k, n) => sum.addScaledVector(o.getVertexPosition(ix[i + n], p), k)); sum.applyMatrix4(o.matrixWorld)
+      const k = far() / (far() - sum.z) * 100; at = [.5 + sum.x * k / S.W, .5 - sum.y * k / S.H]
+    }
+  })
+  return at
+}
+export const settled = () => Math.abs(S.look - 1) < .02 && ['yaw', 'pitch', 'open', 'leaf', 'focus', 'pos'].every(k => Math.abs(S[k] - (k === 'pos' ? S.posTo : S.to[k])) < .01)
 const far = () => S.H / 200 / Math.tan(FOV * Math.PI / 360)
 export function grab() {
   S.anchor = null; const r = refs[S.index]

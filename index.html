@@ -22,12 +22,13 @@
   <h1 class="sr" id="name">Моя библіотека</h1>
   <div id="wall" aria-hidden="true"></div>
 
-  <section id="index" aria-label="Список книг">
+  <section id="index" aria-label="Список книг, экслибрисы и надписи">
     <div id="sort" role="group" aria-label="Порядок">
       <button data-sort="shelf" aria-pressed="true">Как на полке</button>
       <button data-sort="year" aria-pressed="false">По году</button>
     </div>
     <ol id="rows"></ol>
+    <div id="signs" hidden></div>
     <p id="soon">Пока здесь одна книга, остальные встанут следом.</p>
   </section>
 
@@ -37,6 +38,7 @@
   <header>
     <button id="home" aria-label="Моя библіотека, вернуться к полке"></button>
     <div id="top">
+      <button id="signs-open" class="word">Знаки</button>
       <button id="list" class="word">Список</button>
       <button id="full" class="icon" aria-label="Во весь экран" title="Во весь экран"><svg viewBox="0 0 24 24"><path d="M4 9.5V4h5.5M14.5 4H20v5.5M20 14.5V20h-5.5M9.5 20H4v-5.5"/></svg></button>
     </div>

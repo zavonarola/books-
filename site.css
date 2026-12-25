@@ -44,7 +44,7 @@ header button { pointer-events: auto }
 .word { height: 46px; padding: 0 20px; border-radius: 23px; font-weight: 500; font-size: 17px; white-space: nowrap }
 #close { display: none; background: var(--ink); color: var(--deep) }
 [data-mode=look] #close, [data-mode=list] #close { display: block }
-[data-mode=look] #list, [data-mode=list] #list { display: none }
+[data-mode=look] #list, [data-mode=look] #signs-open, [data-mode=list][data-pane=books] #list, [data-mode=list][data-pane=signs] #signs-open { display: none }
 
 [data-mode=look] #mark { opacity: 0 } [data-mode=look] #home { visibility: hidden }
 @property --load { syntax: '<percentage>'; inherits: false; initial-value: 0% }
@@ -138,7 +138,7 @@ header button { pointer-events: auto }
   #tools { right: var(--pad); bottom: calc(var(--foot) + var(--bar) + 10px); height: 46px }
   [data-mode=shelf] #tools { display: none }
   #close { position: fixed; right: var(--pad); top: calc(env(safe-area-inset-top, 0px) + 16px) }
-  [data-mode=look] #full, [data-mode=list] #full { display: none }
+  [data-mode=look] #full, [data-mode=list] #full, [data-mode=list] #list, [data-mode=list] #signs-open { display: none } #top { gap: 2px }
   [data-mode=list] #bar { opacity: 0; visibility: hidden } #index { bottom: 0 }
   #rows button { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 16px; padding: 12px 0 11px } #rows .t { grid-column: 1 / 3 }
 }
@@ -164,3 +164,15 @@ header button { pointer-events: auto }
 .lite #bar .glass-container { border-radius: calc(var(--bar) / 2); overflow: hidden; -webkit-backdrop-filter: blur(9px) saturate(1.35) brightness(1.06); backdrop-filter: blur(9px) saturate(1.35) brightness(1.06) }
 .lite #bg::after { mix-blend-mode: normal; opacity: .04 }
 .lite #wall svg { will-change: transform }
+
+/* Знаки: снимок слева, расшифровка справа; на телефоне снимок сверху */
+#signs { width: 62% } [hidden] { display: none !important }
+#signs h2 { margin: 0; padding: 14px 0 16px; font: 400 clamp(26px, 2.5vw, 38px)/1.05 'Science Gothic', 'Arial Narrow', sans-serif; font-variation-settings: 'wdth' 60; text-transform: uppercase } #signs article + h2 { padding-top: 44px }
+#signs article { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 34px; padding: 26px 0 30px; border-top: 1px solid color-mix(in srgb, var(--ink) 38%, transparent) }
+#signs .scan { justify-self: start; align-self: start; line-height: 0; cursor: zoom-in } #signs img { width: auto; height: auto; max-width: 100%; max-height: 380px; border-radius: 3px; box-shadow: 0 14px 34px -12px rgb(0 0 0 / .6) }
+#signs h3 { margin: 0; font-size: 23px; line-height: 1.2; font-weight: 700 } #signs p { margin: 0 } #signs .src { margin-top: 5px; opacity: .74 }
+#signs .said { margin: 18px 0; font-size: 20px; line-height: 1.42 } #signs .say { max-width: 34em; line-height: 1.5; opacity: .88; text-wrap: pretty }
+#signs .go { margin-top: 14px; height: 44px; font-weight: 700; border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent) }
+@media (min-width: 1180px) { [data-pane=signs] #index { -webkit-mask: linear-gradient(#000 calc(100% - 70px), transparent); mask: linear-gradient(#000 calc(100% - 70px), transparent) } }
+@media (max-width: 1179px) { #signs { width: 100% } }
+@media (max-width: 699px) { #signs article { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 22px 0 28px } #signs img { max-height: 46vh } #signs { padding-bottom: 40px } }

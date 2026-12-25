@@ -1,7 +1,7 @@
 // Сборка сайта: список книг, виды, цвета, название, заставка
 import { S, changed, onChange, clamp, mixn, smooth, turn, QUARTER, SPINE } from './state.js'
 import { LITE, loadList } from './load.js'
-import { mountStage, mountBack, model, spines, glass, paintHooks, wake } from './stage.js'
+import { mountStage, mountBack, model, spines, locate, settled, glass, paintHooks, wake } from './stage.js'
 import { LiveGlass } from './glass.js'
 import { makeTitle } from './title.js'
 import { bindInput } from './input.js'
@@ -27,6 +27,7 @@ const act = {
     if (m === 'look' && S.look < .02) for (const o of [S, S.to]) Object.assign(o, { pitch: 0, roll: 0, open: 0, leaf: 0, focus: 0 })
     S.mode = m; app.dataset.mode = m
     if (m !== 'look') {
+      S.trail = false; clearInterval(act.aim)
       S.view = ''; Object.assign(S.to, { pitch: 0, roll: 0, open: 0, leaf: 0, focus: 0 }); if (!still) S.to.yaw = turn(S.yaw, QUARTER)
       act.zoom(1)
     }
@@ -62,7 +63,33 @@ const act = {
     }
     S.posTo = i; wake()
   },
-  back() { if (!$('#card').hidden) act.card(false); else if (S.zoomTo > 1.04) act.zoom(1); else act.mode('shelf') },
+  // Список и знаки живут на одной панели
+  pane(p) {
+    const back = S.trail; app.dataset.pane = p; $('#signs').hidden = p !== 'signs'; $('#rows').hidden = $('#sort').hidden = p === 'signs'
+    if (!back) {      // вернулись от знака: остаёмся на том же месте
+      $('#index').scrollTop = 0
+      const i = p === 'signs' ? S.books.findIndex(b => b.marks?.some(m => m.kind === 'owner')) : -1; if (i >= 0) act.go(i)
+    }
+    act.mode('list')
+  },
+  // Открыть книгу на нужной странице и подвести к знаку
+  show(i, m) {
+    act.go(i)
+    if (m.page === 'title') act.view('title')
+    else { act.view('open'); S.to.leaf = /^(flyback|leaf2a)$/.test(m.page) ? 1 : 0 }
+    S.trail = true; marks(); wake()
+    const view = S.view, leaf = S.to.leaf, from = performance.now(); clearInterval(act.aim)
+    act.aim = setInterval(() => {
+      if (S.view !== view || S.to.leaf !== leaf || S.index !== i || S.zoomTo > 1.04 || performance.now() - from > 15000) return clearInterval(act.aim)
+      if (!settled()) return
+      const [x0, y0, x1, y1] = m.box, side = x => /^(leaf2a|flyface)$/.test(m.page) ? 1 - x : x, a = locate(m.page, side(x0), y0), b = locate(m.page, side(x1), y1); if (!a || !b) return
+      clearInterval(act.aim)
+      const w = Math.abs(b[0] - a[0]), q = Math.abs(b[1] - a[1]), z = clamp(Math.min((S.narrow ? .8 : .42) / w, .5 / q), 1.3, 6)
+      S.zoomTo = z; S.cxTo = (a[0] + b[0]) / 2; S.cyTo = (a[1] + b[1]) / 2 + .06 / z; wake(600)
+    }, 120)
+  },
+  leave() { S.trail ? act.pane('signs') : act.mode('shelf') },
+  back() { if (!$('#card').hidden) act.card(false); else if (S.zoomTo > 1.04 && !S.trail) act.zoom(1); else act.leave() },
   card(on = $('#card').hidden) { $('#card').hidden = !on; $('#meta').setAttribute('aria-expanded', on) },
   zoom() {},
 }
@@ -73,6 +100,7 @@ function marks() {
   thumb.style.opacity = any ? 1 : 0
   if (any) { thumb.style.width = any.offsetWidth + 'px'; thumb.style.transform = `translateX(${any.offsetLeft}px)` }
   for (const b of $$('#rows button')) b.setAttribute('aria-current', +b.dataset.i === S.index)
+  $('#close').textContent = S.trail ? 'К знакам' : 'На полку'
   const last = leaves(), k = S.to.leaf
   app.toggleAttribute('data-spread', S.mode === 'look' && S.to.open > .5)
   $('#leaf-n').textContent = `${k + 1} из ${last + 1}`; $('#leaf-prev').disabled = k <= 0; $('#leaf-next').disabled = k >= last
@@ -97,6 +125,24 @@ function about() {
 }
 
 let sort = 'shelf'
+// Экслибрисы, надписи, знаки переплётных: снимок, расшифровка, откуда он
+const KINDS = { owner: 'Экслибрисы и штампы', note: 'Надписи', binder: 'Переплётные мастерские' }
+function signs() {
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e }, all = S.books.flatMap((b, i) => (b.marks || []).map(m => ({ b, i, m })))
+  $('#signs-open').hidden = !all.length
+  $('#signs').replaceChildren(...Object.entries(KINDS).flatMap(([kind, name]) => {
+    const list = all.filter(a => a.m.kind === kind); if (!list.length) return []
+    return [make('h2', '', name), ...list.map(({ b, i, m }) => {
+      const box = make('article'), scan = make('button', 'scan'), im = make('img'), words = make('div'), said = make('p', 'said'), go = make('button', 'go', 'Показать в книге')
+      im.src = `books/${b.id}/${m.img}`; [im.width, im.height] = m.size; im.loading = 'lazy'; im.alt = m.title + ', снимок'; scan.append(im); scan.setAttribute('aria-label', 'Показать в книге: ' + m.title)
+      m.text.forEach((line, n) => { if (n) said.append(document.createElement('br')); said.append(line) })
+      words.append(make('h3', '', m.title), make('p', 'src', `${b.title}, ${b.year}, ${m.where}`), said, make('p', 'say', m.note), go)
+      scan.onclick = go.onclick = () => act.show(i, m)
+      if (matchMedia('(hover: hover)').matches) box.addEventListener('pointerenter', () => S.mode === 'list' && act.go(i))
+      box.append(scan, words); return box
+    })]
+  }))
+}
 function rows() {
   const by = { shelf: () => 0, year: (p, q) => (p.b.year || 0) - (q.b.year || 0) }[sort]
   $('#rows').replaceChildren(...S.books.map((b, i) => ({ b, i })).sort(by).map(({ b, i }) => {
@@ -174,7 +220,7 @@ async function start() {
   S.index = S.pos = S.posTo = want >= 0 ? want : Math.floor((S.books.length - 1) / 2)      // по умолчанию открыта средняя книга полки
   app.classList.toggle('one', S.books.length === 1); document.body.classList.toggle('lite', LITE)
   await document.fonts.load('500 100px "Science Gothic"', S.books.map(b => b.title.toUpperCase()).join(' ')).catch(() => {})
-  about(); rows(); measure(); paint()
+  about(); rows(); signs(); measure(); paint()
 
   if (!webgl()) return flat()
   let got = 0; const book = S.books[S.index], total = (LITE ? book.light : book.weight) || 1.35e6
@@ -225,7 +271,7 @@ function flat() {
 // ——— Кнопки ———
 $('#views').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.view; if (v && S.ready) act.view(v) })
 $('#leaf-prev').onclick = () => act.page(-1); $('#leaf-next').onclick = () => act.page(1)
-$('#list').onclick = () => act.mode('list'); $('#close').onclick = () => act.mode('shelf'); $('#home').onclick = () => act.mode('shelf')
+$('#list').onclick = () => act.pane('books'); $('#signs-open').onclick = () => act.pane('signs'); $('#close').onclick = () => act.leave(); $('#home').onclick = () => act.mode('shelf')
 $('#prev').onclick = () => act.go(S.index - 1); $('#next').onclick = () => act.go(S.index + 1)
 $('#meta').onclick = () => act.card(); $('#card-close').onclick = () => act.card(false)
 $('#sort').addEventListener('click', e => { const s = e.target.closest('button')?.dataset.sort; if (s) { sort = s; rows() } })
