@@ -76,6 +76,7 @@ const act = {
   show(i, m) {
     act.go(i)
     if (m.page === 'title') act.view('title')
+    else if (m.page === 'cover') act.view('front')
     else { act.view('open'); S.to.leaf = /^(flyback|leaf2a)$/.test(m.page) ? 1 : 0 }
     S.trail = true; marks(); wake()
     const view = S.view, leaf = S.to.leaf, from = performance.now(); clearInterval(act.aim)
